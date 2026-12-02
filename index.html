@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FoodBridge AI | Intelligent Surplus Food Redistribution</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <div class="brand" onclick="navigate('home')">
+        <span class="brand-icon">🌱</span>
+        <div>
+          <span class="brand-title">FoodBridge <span class="badge-ai">AI</span></span>
+          <small class="brand-sub">Surplus Food Rescue Platform</small>
+        </div>
+      </div>
+
+      <nav class="nav-links" id="navLinks">
+        <button class="nav-btn active" data-view="home" onclick="navigate('home')">Home</button>
+        <button class="nav-btn guest-only" data-view="auth" onclick="navigate('auth')">Login / Register</button>
+        <button class="nav-btn role-donor hidden" data-view="donor" onclick="navigate('donor')">Donor Portal</button>
+        <button class="nav-btn role-ngo hidden" data-view="ngo" onclick="navigate('ngo')">NGO Portal</button>
+        <button class="nav-btn role-admin hidden" data-view="admin" onclick="navigate('admin')">Admin Dashboard</button>
+      </nav>
+
+      <div class="user-bar" id="userBar">
+        <span id="userGreeting" class="user-pill hidden"></span>
+        <button id="logoutBtn" class="btn btn-outline-sm hidden" onclick="logoutUser()">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <main class="container main-content">
+    <section id="view-home" class="view active">
+      <div class="hero-card">
+        <div class="hero-text">
+          <span class="pill-green">Rule-Based AI Prototype • Multi-Criteria Smart Splitting</span>
+          <h1>Connecting Surplus Food to Communities Before It Spoils.</h1>
+          <p>
+            FoodBridge AI matches restaurants, hotels, and event organizers with verified NGOs using
+            real-time proximity, storage capacity, dietary requirements, and expiry urgency—automatically
+            splitting large donations across multiple NGOs when needed.
+          </p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" onclick="navigate('auth')">Get Started / Login</button>
+            <button class="btn btn-secondary" onclick="loadPublicSummary()">Refresh Live Metrics</button>
+          </div>
+        </div>
+        <div class="hero-info-box">
+          <h3>Quick Demo Accounts [DEMO]</h3>
+          <ul class="demo-creds">
+            <li><strong>Donor:</strong> donor1@foodbridge.org / <code>Donor@123</code></li>
+            <li><strong>NGO 1 (Cap 80):</strong> ngo1@foodbridge.org / <code>Ngo@123</code></li>
+            <li><strong>NGO 2 (Veg, Cap 120):</strong> ngo2@foodbridge.org / <code>Ngo@123</code></li>
+            <li><strong>Admin:</strong> admin@foodbridge.org / <code>Admin@123</code></li>
+          </ul>
+          <small class="muted">Tip: Log in as Donor and submit 150 Vegetarian meals to see Smart Food Splitting across multiple NGOs.</small>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card"><span class="stat-label">Registered Donors</span><strong class="stat-value" id="pub-donors">0</strong></div>
+        <div class="stat-card"><span class="stat-label">Verified NGOs</span><strong class="stat-value" id="pub-ngos">0</strong></div>
+        <div class="stat-card"><span class="stat-label">Total Donations</span><strong class="stat-value" id="pub-donations">0</strong></div>
+        <div class="stat-card"><span class="stat-label">Meals Matched</span><strong class="stat-value" id="pub-matched">0</strong></div>
+        <div class="stat-card"><span class="stat-label">Meals Delivered</span><strong class="stat-value" id="pub-delivered">0</strong></div>
+      </div>
+
+      <div class="card">
+        <h3>End-to-End Donation Lifecycle</h3>
+        <div class="pipeline-steps">
+          <div class="step">1. Pending</div>
+          <div class="arrow">→</div>
+          <div class="step">2. Matched (AI Ranked & Split)</div>
+          <div class="arrow">→</div>
+          <div class="step">3. Accepted by NGO</div>
+          <div class="arrow">→</div>
+          <div class="step">4. Collected</div>
+          <div class="arrow">→</div>
+          <div class="step">5. Delivered</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Verified NGO Capacity Directory (Live SQLite Data)</h3>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>NGO Name</th>
+                <th>City / Address</th>
+                <th>Food Req.</th>
+                <th>Service Radius</th>
+                <th>Available Capacity</th>
+                <th>Volunteers</th>
+              </tr>
+            </thead>
+            <tbody id="publicNgoTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-auth" class="view">
+      <div class="auth-tabs">
+        <button class="tab-btn active" onclick="switchAuthTab('login', this)">Sign In</button>
+        <button class="tab-btn" onclick="switchAuthTab('reg-donor', this)">Register as Donor</button>
+        <button class="tab-btn" onclick="switchAuthTab('reg-ngo', this)">Register as NGO</button>
+      </div>
+
+      <div id="auth-login" class="card auth-card">
+        <h2>Sign In to FoodBridge AI</h2>
+        <form id="loginForm" onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" id="loginEmail" required placeholder="e.g., donor1@foodbridge.org" />
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="loginPassword" required placeholder="Enter password" />
+          </div>
+          <button type="submit" class="btn btn-primary full-width">Login</button>
+        </form>
+      </div>
+
+      <div id="auth-reg-donor" class="card auth-card hidden">
+        <h2>Donor Registration</h2>
+        <form id="donorRegForm" onsubmit="handleDonorRegister(event)">
+          <div class="form-grid">
+            <div class="form-group"><label>Contact Full Name *</label><input type="text" id="dFullName" required /></div>
+            <div class="form-group"><label>Email Address *</label><input type="email" id="dEmail" required /></div>
+            <div class="form-group"><label>Password (min 6 chars) *</label><input type="password" id="dPassword" minlength="6" required /></div>
+            <div class="form-group"><label>Phone Number</label><input type="text" id="dPhone" placeholder="+91-9876543210" /></div>
+            <div class="form-group"><label>Organization / Restaurant Name *</label><input type="text" id="dOrgName" required /></div>
+            <div class="form-group">
+              <label>Donor Category *</label>
+              <select id="dType">
+                <option value="Restaurant">Restaurant</option>
+                <option value="Hotel">Hotel</option>
+                <option value="Event Organizer">Event Organizer</option>
+                <option value="Corporate Cafeteria">Corporate Cafeteria</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Street Address *</label><input type="text" id="dAddress" required /></div>
+            <div class="form-group"><label>City *</label><input type="text" id="dCity" value="Bengaluru" required /></div>
+            <div class="form-group"><label>Latitude *</label><input type="number" step="any" id="dLat" value="12.9716" required /></div>
+            <div class="form-group"><label>Longitude *</label><input type="number" step="any" id="dLon" value="77.5946" required /></div>
+          </div>
+          <button type="submit" class="btn btn-primary full-width">Create Donor Account</button>
+        </form>
+      </div>
+
+      <div id="auth-reg-ngo" class="card auth-card hidden">
+        <h2>NGO Registration</h2>
+        <form id="ngoRegForm" onsubmit="handleNgoRegister(event)">
+          <div class="form-grid">
+            <div class="form-group"><label>Coordinator Full Name *</label><input type="text" id="nFullName" required /></div>
+            <div class="form-group"><label>Email Address *</label><input type="email" id="nEmail" required /></div>
+            <div class="form-group"><label>Password (min 6 chars) *</label><input type="password" id="nPassword" minlength="6" required /></div>
+            <div class="form-group"><label>Phone Number</label><input type="text" id="nPhone" /></div>
+            <div class="form-group"><label>NGO Name *</label><input type="text" id="nNgoName" required /></div>
+            <div class="form-group"><label>Registration Number</label><input type="text" id="nRegNo" placeholder="NGO-REG-2026" /></div>
+            <div class="form-group"><label>Address *</label><input type="text" id="nAddress" required /></div>
+            <div class="form-group"><label>City *</label><input type="text" id="nCity" value="Bengaluru" required /></div>
+            <div class="form-group"><label>Service Area Radius (km) *</label><input type="number" step="0.5" min="1" id="nServiceArea" value="15" required /></div>
+            <div class="form-group">
+              <label>Food Requirement *</label>
+              <select id="nFoodPref">
+                <option value="Both">Both (Veg & Non-Veg)</option>
+                <option value="Vegetarian">Vegetarian Only</option>
+                <option value="Non-Vegetarian">Non-Vegetarian Only</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Max Meal Storage Capacity *</label><input type="number" min="1" id="nCapacity" value="100" required /></div>
+            <div class="form-group"><label>Available Volunteers *</label><input type="number" min="0" id="nVolunteers" value="6" required /></div>
+            <div class="form-group"><label>Latitude *</label><input type="number" step="any" id="nLat" value="12.9650" required /></div>
+            <div class="form-group"><label>Longitude *</label><input type="number" step="any" id="nLon" value="77.6100" required /></div>
+          </div>
+          <button type="submit" class="btn btn-primary full-width">Create NGO Account</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="view-donor" class="view">
+      <div class="section-header">
+        <div>
+          <h2 id="donorHeaderTitle">Donor Dashboard</h2>
+          <p class="muted" id="donorHeaderSub">Submit surplus food donations and track AI-matched NGO deliveries.</p>
+        </div>
+        <button class="btn btn-secondary" onclick="loadDonorDashboard()">Refresh</button>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3>Post Surplus Food Donation</h3>
+          <form id="donationForm" onsubmit="handleCreateDonation(event)">
+            <div class="form-group">
+              <label>Food Name *</label>
+              <input type="text" id="foodName" required placeholder="e.g., Vegetable Biryani & Dal Tadka" />
+            </div>
+            <div class="form-group">
+              <label>Description & Packaging Notes</label>
+              <textarea id="foodDesc" rows="2" placeholder="Packed in sealed aluminum trays, freshly cooked"></textarea>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Quantity (Number of Meals) *</label>
+                <input type="number" id="foodQty" min="1" required placeholder="e.g., 140" />
+              </div>
+              <div class="form-group">
+                <label>Food Category *</label>
+                <select id="foodCat">
+                  <option value="Vegetarian">Vegetarian</option>
+                  <option value="Non-Vegetarian">Non-Vegetarian</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Preparation Time *</label>
+                <input type="datetime-local" id="prepTime" required />
+              </div>
+              <div class="form-group">
+                <label>Safe Consumption / Expiry Time *</label>
+                <input type="datetime-local" id="expiryTime" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Pickup Location Address *</label>
+              <input type="text" id="pickupAddr" required />
+            </div>
+            <div class="form-grid">
+              <div class="form-group"><label>Pickup Latitude *</label><input type="number" step="any" id="pickupLat" required /></div>
+              <div class="form-group"><label>Pickup Longitude *</label><input type="number" step="any" id="pickupLon" required /></div>
+            </div>
+            <button type="submit" class="btn btn-primary full-width">Submit & Run AI Matching</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>AI Matching & Smart Split Output</h3>
+            <span class="pill-green">Rule-Based AI Prototype</span>
+          </div>
+          <div id="aiResultBox" class="ai-box">
+            <p class="muted">Submit a donation on the left to inspect real-time candidate scoring, distance calculations, and automatic meal splitting across NGOs.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Your Donation History & Live Tracking</h3>
+        <div id="donorHistoryList" class="cards-stack"></div>
+      </div>
+    </section>
+
+    <section id="view-ngo" class="view">
+      <div class="section-header">
+        <div>
+          <h2 id="ngoHeaderTitle">NGO Operations Dashboard</h2>
+          <p class="muted" id="ngoHeaderSub">Manage capacity, accept AI-matched food allocations, and update delivery status.</p>
+        </div>
+        <button class="btn btn-secondary" onclick="loadNgoDashboard()">Refresh</button>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3>NGO Profile & Storage Capacity</h3>
+          <form id="ngoProfileForm" onsubmit="handleUpdateNgoProfile(event)">
+            <div class="form-group"><label>Address</label><input type="text" id="profAddress" required /></div>
+            <div class="form-grid">
+              <div class="form-group"><label>City</label><input type="text" id="profCity" required /></div>
+              <div class="form-group"><label>Service Area (km)</label><input type="number" step="0.5" id="profServiceArea" required /></div>
+              <div class="form-group">
+                <label>Food Requirement</label>
+                <select id="profFoodPref">
+                  <option value="Both">Both</option>
+                  <option value="Vegetarian">Vegetarian</option>
+                  <option value="Non-Vegetarian">Non-Vegetarian</option>
+                </select>
+              </div>
+              <div class="form-group"><label>Max Meal Capacity</label><input type="number" id="profMaxCap" required /></div>
+              <div class="form-group"><label>Current Occupied Load</label><input type="number" id="profCurLoad" disabled /></div>
+              <div class="form-group"><label>Available Volunteers</label><input type="number" id="profVolunteers" required /></div>
+            </div>
+            <button type="submit" class="btn btn-primary">Save NGO Settings</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Capacity Utilization</h3>
+          <div class="cap-meter-wrap">
+            <div class="cap-stats">
+              <span id="capUsedLabel">0 / 0 meals occupied</span>
+              <span id="capAvailLabel" class="text-green">0 meals available</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="capProgressFill" style="width: 0%"></div>
+            </div>
+          </div>
+          <p class="muted" style="margin-top: 1rem;">
+            The AI matching engine never allocates more meals than your available capacity
+            (<strong>Max Capacity − Current Load</strong>). Once meals are marked <strong>Delivered</strong>,
+            your storage capacity is automatically released.
+          </p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Matched Donation Requests & Active Deliveries</h3>
+        <div id="ngoRequestsList" class="cards-stack"></div>
+      </div>
+    </section>
+
+    <section id="view-admin" class="view">
+      <div class="section-header">
+        <div>
+          <h2>Administrator Control Center</h2>
+          <p class="muted">Real-time platform monitoring, AI matching audit logs, and user governance.</p>
+        </div>
+        <button class="btn btn-secondary" onclick="loadAdminDashboard()">Refresh Data</button>
+      </div>
+
+      <div class="stats-grid" id="adminStatsGrid"></div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3>Donations by Pipeline Status</h3>
+          <canvas id="statusChart" height="200"></canvas>
+        </div>
+        <div class="card">
+          <h3>Meals Donated by Food Category</h3>
+          <canvas id="categoryChart" height="200"></canvas>
+        </div>
+      </div>
+
+      <div class="auth-tabs" style="margin-top: 1.5rem;">
+        <button class="tab-btn active" onclick="switchAdminTab('donations', this)">All Donations</button>
+        <button class="tab-btn" onclick="switchAdminTab('matches', this)">AI Matching & Splits</button>
+        <button class="tab-btn" onclick="switchAdminTab('ngos', this)">NGOs</button>
+        <button class="tab-btn" onclick="switchAdminTab('donors', this)">Donors</button>
+        <button class="tab-btn" onclick="switchAdminTab('users', this)">User Management</button>
+        <button class="tab-btn" onclick="switchAdminTab('logs', this)">Tracking Audit Trail</button>
+      </div>
+
+      <div class="card">
+        <div id="adminTabContent" class="table-wrap"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <span>FoodBridge AI — College Capstone Project • Python Flask + SQLite + Rule-Based AI Matching</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
