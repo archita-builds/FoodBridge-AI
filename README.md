@@ -1,4 +1,4 @@
-# FoodBridge AI — Intelligent Surplus Food Rescue & Redistribution Platform
+-# FoodBridge AI — Intelligent Surplus Food Rescue & Redistribution Platform
 
 FoodBridge AI is a full-stack web application built with **Python Flask, SQLite, HTML5, CSS3, and Vanilla JavaScript**. It connects food donors (restaurants, hotels, event organizers) with verified NGOs using a **Rule-Based AI Matching & Smart Food Splitting Engine**.
 
@@ -42,5 +42,8 @@ git add .
 git commit -m "Initial commit: FoodBridge AI complete project"
 git branch -M main
 git remote add origin https://github.com/<your-username>/FoodBridge-AI.git
+## Live Demo
+
+[Visit FoodBridge AI](https://foodbridge-ai-cvnm.onrender.com)
 git push -u origin main
 ```
